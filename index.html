@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faktury">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Faktury</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --accent: #2563eb; --accent-2: #1d4ed8; --ok: #16a34a;
+    --warn: #b45309; --err: #dc2626; --chip: #eef2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120; --card: #111a2e; --text: #e5e7eb; --muted: #94a3b8;
+      --line: #1f2a44; --accent: #3b82f6; --accent-2: #2563eb; --ok: #22c55e;
+      --warn: #f59e0b; --err: #f87171; --chip: #1e293b;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 520px; margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px; margin-bottom: 14px; }
+  button, .btn { font: inherit; border: 0; border-radius: 12px; cursor: pointer; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    padding: 22px 16px; font-size: 19px; font-weight: 700; color: #fff; background: var(--accent); }
+  .big:active { background: var(--accent-2); }
+  .row { display: flex; gap: 10px; margin-top: 10px; }
+  .sec { flex: 1; padding: 13px 10px; background: var(--chip); color: var(--text); font-weight: 600; }
+  .icon-btn { background: transparent; color: var(--muted); padding: 8px; font-size: 22px; line-height: 1; }
+  input[type=text], input[type=password], select {
+    width: 100%; font: inherit; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .stat { display: flex; align-items: baseline; gap: 8px; }
+  .stat b { font-size: 34px; line-height: 1; }
+  .banner { padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 12px; }
+  .banner.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .banner.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+  .banner.err { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  li .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); }
+  li button { background: transparent; color: var(--err); padding: 6px 8px; font-size: 14px; }
+  .empty { color: var(--muted); font-size: 15px; padding: 6px 0; }
+  .hidden { display: none !important; }
+  #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 16px;
+    border-radius: 12px; font-size: 15px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px #0004;
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  .save { width: 100%; padding: 14px; margin-top: 16px; background: var(--accent); color: #fff; font-weight: 700; }
+  .link { background: none; color: var(--accent); padding: 0; font-size: 14px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Faktury</h1>
+    <button class="icon-btn" id="openSettings" aria-label="Ustawienia">⚙︎</button>
+  </header>
+
+  <!-- EKRAN GŁÓWNY -->
+  <section id="main">
+    <div class="card">
+      <button class="big" id="shoot">📷 Zrób zdjęcie faktury</button>
+      <div class="row">
+        <button class="sec" id="pick">🖼 Z galerii / pliku</button>
+      </div>
+      <label for="desc">Opis (nieobowiązkowo)</label>
+      <input type="text" id="desc" placeholder="np. Adobe, paliwo, obiektyw" autocomplete="off">
+      <label for="month">Miesiąc rozliczenia</label>
+      <select id="month"></select>
+      <div class="hint">Wszystko z danego miesiąca pójdzie do księgowej <b>1. dnia następnego miesiąca</b>.</div>
+      <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="fileInput" accept="image/*,application/pdf" multiple class="hidden">
+    </div>
+
+    <div class="card">
+      <h2 id="monthTitle">Ten miesiąc</h2>
+      <div class="stat"><b id="count">–</b><span id="countLabel">dokumentów</span></div>
+      <div id="sentBanner" class="banner ok hidden"></div>
+      <div id="queueBanner" class="banner warn hidden"></div>
+      <div id="errBanner" class="banner err hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dokumenty</h2>
+      <ul id="list"></ul>
+    </div>
+  </section>
+
+  <!-- USTAWIENIA -->
+  <section id="settings" class="hidden">
+    <div class="card">
+      <label for="owner">Login na GitHubie</label>
+      <input type="text" id="owner" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="repo">Repozytorium z fakturami (prywatne)</label>
+      <input type="text" id="repo" placeholder="faktury-dane" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="token">Token dostępu (fine-grained)</label>
+      <input type="password" id="token" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+      <div class="hint">Token z uprawnieniem <b>Contents: Read and write</b> tylko do tego jednego repozytorium. Zapisuje się wyłącznie na tym telefonie.</div>
+      <button class="save" id="saveSettings">Zapisz i sprawdź połączenie</button>
+      <div id="settingsMsg" class="banner hidden"></div>
+    </div>
+    <button class="link" id="closeSettings">← Wróć</button>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const MONTHS = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+  const DOC_RE = /\.(jpe?g|png|pdf|heic|webp)$/i;
+
+  // ---------- ustawienia (localStorage) ----------
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem("faktury.cfg") || "{}"); } catch { return {}; } },
+    set(v) { try { localStorage.setItem("faktury.cfg", JSON.stringify(v)); return true; } catch { return false; } },
+  };
+  const cfg = () => ({ repo: "faktury-dane", ...store.get() });
+  const configured = () => { const c = cfg(); return !!(c.owner && c.repo && c.token); };
+
+  // ---------- pomocnicze ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  const monthName = (key) => { const [y, m] = key.split("-"); return `${MONTHS[+m - 1]} ${y}`; };
+  const plural = (n) => n === 1 ? "dokument" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "dokumenty" : "dokumentów";
+  const slug = (s) => s.toLowerCase()
+    .replace(/[ąàá]/g, "a").replace(/ć/g, "c").replace(/ę/g, "e").replace(/ł/g, "l").replace(/ń/g, "n")
+    .replace(/[óò]/g, "o").replace(/ś/g, "s").replace(/[źż]/g, "z")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  const encPath = (p) => p.split("/").map(encodeURIComponent).join("/");
+
+  let toastT;
+  function toast(msg, ms = 2600) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms);
+  }
+  function banner(el, text) { el.textContent = text || ""; el.classList.toggle("hidden", !text); }
+
+  // ---------- GitHub API ----------
+  async function gh(path, opts = {}) {
+    const c = cfg();
+    const headers = {
+      Authorization: `Bearer ${c.token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (opts.body) headers["Content-Type"] = "application/json";
+    return fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${path}`,
+      { ...opts, headers, cache: "no-store" });
+  }
+
+  // ---------- kolejka offline (IndexedDB) ----------
+  let dbp;
+  function db() {
+    return dbp ||= new Promise((res, rej) => {
+      const r = indexedDB.open("faktury", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("q", { keyPath: "path" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function tx(mode, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction("q", mode); const s = t.objectStore("q");
+      const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+    });
+  }
+  const qPut = (item) => tx("readwrite", (s) => s.put(item));
+  const qDel = (path) => tx("readwrite", (s) => s.delete(path));
+  const qAll = () => tx("readonly", (s) => s.getAll());
+
+  // ---------- zdjęcie -> mniejszy JPEG ----------
+  async function loadImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch {}
+    }
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file); const i = new Image();
+      i.onload = () => { URL.revokeObjectURL(url); res(i); };
+      i.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Nie da się odczytać zdjęcia")); };
+      i.src = url;
+    });
+  }
+  async function toJpeg(file) {
+    const img = await loadImage(file);
+    const MAX = 2200;
+    const s = Math.min(1, MAX / Math.max(img.width, img.height));
+    const w = Math.round(img.width * s), h = Math.round(img.height * s);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("Błąd kompresji")), "image/jpeg", 0.82));
+  }
+  const toB64 = (blob) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1]);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+
+  // ---------- dodawanie dokumentów ----------
+  async function addFiles(files) {
+    if (!configured()) { showSettings(); toast("Najpierw uzupełnij ustawienia"); return; }
+    const month = $("#month").value;
+    const desc = slug($("#desc").value.trim());
+    let n = 0;
+    for (const f of files) {
+      try {
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+        const blob = isPdf ? f : await toJpeg(f);
+        const now = new Date();
+        const stamp = `${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const rnd = Math.random().toString(36).slice(2, 5);
+        const name = `${stamp}${desc ? "_" + desc : ""}_${rnd}.${isPdf ? "pdf" : "jpg"}`;
+        await qPut({ path: `faktury/${month}/${name}`, b64: await toB64(blob), ts: Date.now() });
+        n++;
+      } catch (e) {
+        toast(`Nie udało się dodać pliku: ${e.message}`);
+      }
+    }
+    if (n) {
+      $("#desc").value = "";
+      toast(n === 1 ? "Zapisano – wysyłam do repozytorium…" : `Zapisano ${n} – wysyłam…`);
+      await refreshQueue();
+      await flush();
+    }
+  }
+
+  let flushing = false;
+  async function flush() {
+    if (flushing || !configured()) return;
+    flushing = true;
+    banner($("#errBanner"), "");
+    try {
+      const items = (await qAll()).sort((a, b) => a.ts - b.ts);
+      for (const it of items) {
+        let r;
+        try {
+          r = await gh(`/contents/${encPath(it.path)}`, {
+            method: "PUT",
+            body: JSON.stringify({ message: `Dodano ${it.path.split("/").pop()}`, content: it.b64 }),
+          });
+        } catch {
+          banner($("#errBanner"), "Brak internetu – zdjęcia są bezpieczne na telefonie i wyślą się same, gdy wróci zasięg.");
+          break;
+        }
+        if (r.ok || r.status === 422) { await qDel(it.path); continue; }
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
+          banner($("#errBanner"), "GitHub odrzucił token lub nie widzi repozytorium. Sprawdź ustawienia (⚙︎). Zdjęcia czekają na telefonie.");
+          break;
+        }
+        banner($("#errBanner"), `GitHub zwrócił błąd ${r.status}. Spróbuję ponownie później.`);
+        break;
+      }
+    } finally {
+      flushing = false;
+      await refreshQueue();
+      await loadList();
+    }
+  }
+
+  async function refreshQueue() {
+    const n = (await qAll()).length;
+    banner($("#queueBanner"), n ? `${n} ${plural(n)} czeka na wysłanie do repozytorium.` : "");
+  }
+
+  // ---------- lista z repozytorium ----------
+  const lastSeen = {};
+  async function loadList() {
+    const month = $("#month").value;
+    $("#monthTitle").textContent = monthName(month);
+    const list = $("#list"); const queued = (await qAll()).filter((q) => q.path.startsWith(`faktury/${month}/`));
+    let files = [], sent = null;
+    if (configured()) {
+      try {
+        const r = await gh(`/contents/faktury/${month}`);
+        if (r.ok) {
+          const data = await r.json();
+          files = data.filter((f) => f.type === "file" && DOC_RE.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+          sent = data.find((f) => f.name === "WYSLANO.txt") || null;
+        }
+        lastSeen[month] = { files, sent };
+      } catch { /* offline: pokaż ostatnio znaną listę + kolejkę */
+        if (lastSeen[month]) ({ files, sent } = lastSeen[month]);
+      }
+    }
+    const total = files.length + queued.length;
+    $("#count").textContent = total;
+    $("#countLabel").textContent = plural(total);
+    banner($("#sentBanner"), sent ? `✓ Ten miesiąc został już wysłany do księgowej.` : "");
+
+    list.innerHTML = "";
+    if (!total) { list.innerHTML = `<li class="empty">Brak dokumentów w tym miesiącu.</li>`; return; }
+    for (const q of queued) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="name"></span><span class="tag">czeka</span>`;
+      li.querySelector(".name").textContent = q.path.split("/").pop();
+      list.appendChild(li);
+    }
+    for (const f of files.reverse()) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="name"></span><button>Usuń</button>`;
+      li.querySelector(".name").textContent = f.name;
+      li.querySelector("button").onclick = () => removeFile(f);
+      list.appendChild(li);
+    }
+  }
+
+  async function removeFile(f) {
+    if (!confirm(`Usunąć ${f.name}?`)) return;
+    const r = await gh(`/contents/${encPath(f.path)}`, {
+      method: "DELETE", body: JSON.stringify({ message: `Usunięto ${f.name}`, sha: f.sha }),
+    }).catch(() => null);
+    toast(r && r.ok ? "Usunięto" : "Nie udało się usunąć");
+    loadList();
+  }
+
+  // ---------- wybór miesiąca ----------
+  function fillMonths() {
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const sel = $("#month");
+    sel.innerHTML = "";
+    for (const d of [now, prev]) {
+      const o = document.createElement("option"); o.value = ym(d);
+      o.textContent = monthName(ym(d)) + (d === now ? " (bieżący)" : " (poprzedni)");
+      sel.appendChild(o);
+    }
+  }
+
+  // ---------- ustawienia ----------
+  function showSettings() {
+    const c = cfg();
+    $("#owner").value = c.owner || ""; $("#repo").value = c.repo || "faktury-dane"; $("#token").value = c.token || "";
+    $("#main").classList.add("hidden"); $("#settings").classList.remove("hidden");
+  }
+  function hideSettings() {
+    $("#settings").classList.add("hidden"); $("#main").classList.remove("hidden");
+    flush();
+  }
+  async function saveSettings() {
+    const v = { owner: $("#owner").value.trim(), repo: $("#repo").value.trim() || "faktury-dane", token: $("#token").value.trim() };
+    const msg = $("#settingsMsg");
+    if (!v.owner || !v.token) { msg.className = "banner err"; msg.textContent = "Uzupełnij login i token."; return; }
+    store.set(v);
+    msg.className = "banner"; msg.textContent = "Sprawdzam…";
+    try {
+      const r = await gh("");
+      if (!r.ok) throw new Error(r.status === 404 ? "nie widzę repozytorium (zła nazwa albo token bez dostępu)" : `błąd ${r.status}`);
+      const repo = await r.json();
+      msg.className = repo.private ? "banner ok" : "banner warn";
+      msg.textContent = repo.private ? `✓ Połączono z ${repo.full_name}` : `Połączono, ale ${repo.full_name} jest PUBLICZNE – ustaw je jako prywatne!`;
+      setTimeout(hideSettings, 900);
+    } catch (e) {
+      msg.className = "banner err"; msg.textContent = `Nie działa: ${e.message || "brak internetu"}`;
+    }
+  }
+
+  // ---------- start ----------
+  $("#shoot").onclick = () => $("#camInput").click();
+  $("#pick").onclick = () => $("#fileInput").click();
+  $("#camInput").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  $("#fileInput").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  $("#month").onchange = loadList;
+  $("#openSettings").onclick = showSettings;
+  $("#closeSettings").onclick = hideSettings;
+  $("#saveSettings").onclick = saveSettings;
+  window.addEventListener("online", flush);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
+
+  fillMonths();
+  if (!configured()) showSettings();
+  refreshQueue().then(flush);
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
