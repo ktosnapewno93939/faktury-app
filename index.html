@@ -85,8 +85,8 @@
       <div class="row">
         <button class="sec" id="pick">🖼 Z galerii / pliku</button>
       </div>
-      <label for="desc">Opis (nieobowiązkowo)</label>
-      <input type="text" id="desc" placeholder="np. Adobe, paliwo, obiektyw" autocomplete="off">
+      <label for="desc">Za co? (zobaczy to księgowa)</label>
+      <input type="text" id="desc" placeholder="np. remont studia, paliwo, obiektyw" autocomplete="off">
       <label for="month">Miesiąc rozliczenia</label>
       <select id="month"></select>
       <div class="hint">Wszystko z danego miesiąca pójdzie do księgowej <b>1. dnia następnego miesiąca</b>.</div>
@@ -146,10 +146,9 @@
   const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   const monthName = (key) => { const [y, m] = key.split("-"); return `${MONTHS[+m - 1]} ${y}`; };
   const plural = (n) => n === 1 ? "dokument" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "dokumenty" : "dokumentów";
-  const slug = (s) => s.toLowerCase()
-    .replace(/[ąàá]/g, "a").replace(/ć/g, "c").replace(/ę/g, "e").replace(/ł/g, "l").replace(/ń/g, "n")
-    .replace(/[óò]/g, "o").replace(/ś/g, "s").replace(/[źż]/g, "z")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  // Opis trafia do nazwy pliku (z polskimi literami), a skrypt wysyłki pokazuje go księgowej w treści maila.
+  const slug = (s) => s.normalize("NFC").toLowerCase()
+    .replace(/[^a-z0-9ąćęłńóśźż]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
   const encPath = (p) => p.split("/").map(encodeURIComponent).join("/");
 
   let toastT;

@@ -1,5 +1,5 @@
 // Pozwala otworzyć aplikację bez internetu (zdjęcia czekają wtedy w kolejce na telefonie).
-const CACHE = "faktury-v1";
+const CACHE = "faktury-v2";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
